@@ -44,6 +44,7 @@ const inputs = ref({
 const showResults = ref(false)
 const activeTab = ref('dashboard')
 const rateUnit = ref('hours')
+const printMode = ref(false)
 
 const results = computed(() => {
   const total = inputs.value.lowComplexityPct + inputs.value.medComplexityPct + inputs.value.highComplexityPct
@@ -65,6 +66,7 @@ const effortBreakdown = computed(() => {
     { name: 'Additional UAT', md: t.additionalUAT.md, hours: t.additionalUAT.hours },
     { name: 'Regression', md: t.regression.md, hours: t.regression.hours },
     { name: 'Fault Verification', md: t.faultVerification.md, hours: t.faultVerification.hours },
+    { name: 'Test Management', md: t.testManagement.md, hours: t.testManagement.hours },
     { name: 'Test Closure', md: t.testClosure.md, hours: t.testClosure.hours },
   ]
   return items.filter(i => i.md > 0).map(i => ({ ...i, pct: total > 0 ? (i.md / total) : 0 }))
@@ -94,6 +96,7 @@ const effortSummaryItems = computed(() => {
     { label: 'UAT2', hours: t.uat2.hours, color: '#60a5fa' },
     { label: 'Regression', hours: t.regression.hours, color: '#93c5fd' },
     { label: 'Fault Verification', hours: t.faultVerification.hours, color: '#f59e0b' },
+    { label: 'Test Management', hours: t.testManagement.hours, color: '#a855f7' },
     { label: 'Planning', hours: t.planning.hours, color: '#14b8a6' },
     { label: 'Test Closure', hours: t.testClosure.hours, color: '#f97316' },
   ]
@@ -166,6 +169,14 @@ function fmtCurrency(val) {
 function generate() {
   showResults.value = true
   activeTab.value = 'dashboard'
+}
+
+function printResults() {
+  printMode.value = true
+  setTimeout(() => {
+    window.print()
+    setTimeout(() => { printMode.value = false }, 500)
+  }, 100)
 }
 </script>
 
@@ -320,6 +331,12 @@ function generate() {
             <span class="field-pct">{{ fmtPct(inputs.planningPct) }}</span>
           </div>
           <div class="field">
+            <label>Optional Test Management %</label>
+            <input type="number" v-model.number="inputs.optionalTestManagementPct" min="0" max="1" step="0.01" />
+            <span class="field-pct">{{ fmtPct(inputs.optionalTestManagementPct) }}</span>
+            <span class="field-hint" style="margin-top:2px;margin-bottom:0">Keep 0% if already included under Planning</span>
+          </div>
+          <div class="field">
             <label>Test Closure %</label>
             <input type="number" v-model.number="inputs.testClosurePct" min="0" max="1" step="0.01" />
             <span class="field-pct">{{ fmtPct(inputs.testClosurePct) }}</span>
@@ -397,14 +414,20 @@ function generate() {
 
       <!-- RIGHT: RESULTS -->
       <main class="content" v-if="showResults && results">
-        <div class="tabs">
-          <button :class="{ active: activeTab === 'dashboard' }" @click="activeTab = 'dashboard'">Dashboard</button>
-          <button :class="{ active: activeTab === 'calculations' }" @click="activeTab = 'calculations'">Calculations</button>
-          <button :class="{ active: activeTab === 'models' }" @click="activeTab = 'models'">Models & Rates</button>
+        <div class="tabs-row">
+          <div class="tabs">
+            <button :class="{ active: activeTab === 'dashboard' }" @click="activeTab = 'dashboard'">Dashboard</button>
+            <button :class="{ active: activeTab === 'calculations' }" @click="activeTab = 'calculations'">Calculations</button>
+            <button :class="{ active: activeTab === 'models' }" @click="activeTab = 'models'">Models & Rates</button>
+          </div>
+          <button class="btn-print" @click="printResults">
+            <span class="print-icon">&#128424;</span>
+            Print / PDF
+          </button>
         </div>
 
         <!-- DASHBOARD TAB -->
-        <div v-if="activeTab === 'dashboard'" class="tab-content">
+        <div v-if="activeTab === 'dashboard' || printMode" class="tab-content" :class="{ 'print-section': printMode && activeTab !== 'dashboard' }">
           <!-- Risk Banner (if any risk set) -->
           <div class="risk-banner" v-if="results.risk.additions.total > 0">
             <div class="risk-banner-icon">!</div>
@@ -585,7 +608,7 @@ function generate() {
         </div>
 
         <!-- CALCULATIONS TAB -->
-        <div v-if="activeTab === 'calculations'" class="tab-content">
+        <div v-if="activeTab === 'calculations' || printMode" class="tab-content" :class="{ 'print-section': printMode && activeTab !== 'calculations' }">
           <!-- Section 1: Complexity Split -->
           <div class="section-card">
             <h3>1. Complexity Split & New/Update Breakdown</h3>
@@ -720,6 +743,7 @@ function generate() {
               </thead>
               <tbody>
                 <tr><td>Planning ({{ fmtPct(inputs.planningPct) }})</td><td>{{ fmt(results.additional.planning.hours) }}</td><td>{{ fmt(results.additional.planning.md) }}</td></tr>
+                <tr><td>Optional Test Management ({{ fmtPct(inputs.optionalTestManagementPct) }})</td><td>{{ fmt(results.additional.testManagement.hours) }}</td><td>{{ fmt(results.additional.testManagement.md) }}</td></tr>
                 <tr><td>Test Closure ({{ fmtPct(inputs.testClosurePct) }})</td><td>{{ fmt(results.additional.testClosure.hours) }}</td><td>{{ fmt(results.additional.testClosure.md) }}</td></tr>
                 <tr class="total-row"><td>TOTAL ADDITIONAL</td><td>{{ fmt(results.additional.totalHours) }}</td><td>{{ fmt(results.additional.totalMD) }}</td></tr>
               </tbody>
@@ -743,6 +767,7 @@ function generate() {
                 <tr><td>Regression</td><td>{{ fmt(results.totals.regression.hours) }}</td><td>{{ fmt(results.totals.regression.md) }}</td></tr>
                 <tr><td>Fault Verification</td><td>{{ fmt(results.totals.faultVerification.hours) }}</td><td>{{ fmt(results.totals.faultVerification.md) }}</td></tr>
                 <tr><td>Planning</td><td>{{ fmt(results.totals.planning.hours) }}</td><td>{{ fmt(results.totals.planning.md) }}</td></tr>
+                <tr><td>Test Management</td><td>{{ fmt(results.totals.testManagement.hours) }}</td><td>{{ fmt(results.totals.testManagement.md) }}</td></tr>
                 <tr><td>Test Closure</td><td>{{ fmt(results.totals.testClosure.hours) }}</td><td>{{ fmt(results.totals.testClosure.md) }}</td></tr>
                 <tr class="total-row"><td>TOTAL HOURS</td><td>{{ fmt(results.totals.totalHours) }}</td><td></td></tr>
                 <tr class="total-row"><td>TOTAL MAN DAYS</td><td>{{ fmt(results.totals.totalMD) }}</td><td>{{ fmt(results.totals.totalMD) }}</td></tr>
@@ -817,7 +842,7 @@ function generate() {
         </div>
 
         <!-- MODELS TAB -->
-        <div v-if="activeTab === 'models'" class="tab-content">
+        <div v-if="activeTab === 'models' || printMode" class="tab-content" :class="{ 'print-section': printMode && activeTab !== 'models' }">
           <!-- Toggle -->
           <div class="unit-toggle-wrap">
             <span class="unit-label" :class="{ active: rateUnit === 'hours' }">Hours</span>

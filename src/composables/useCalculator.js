@@ -191,15 +191,16 @@ export function calculate(inputs) {
 
   // ========== 5. ADDITIONAL EFFORT ==========
   const planningHours = planningPct * (totalDesignHours + totalExecHours)
+  const testManagementHours = optionalTestManagementPct * (totalDesignHours + totalExecHours)
   const testClosureHours = testClosurePct * (totalDesignHours + totalExecHours)
-  const totalAdditionalHours = planningHours + testClosureHours
+  const totalAdditionalHours = planningHours + testManagementHours + testClosureHours
   const totalAdditionalMD = totalAdditionalHours / workingHoursPerDay
 
   // ========== 6. TOTAL EFFORT ==========
   const totalHours =
     totalDesignHours + sitHours + smokeExecHours +
     uat1Hours + uat2Hours + additionalUATHours +
-    regressionHours + fvHours + planningHours + testClosureHours
+    regressionHours + fvHours + planningHours + testManagementHours + testClosureHours
   const totalMD = totalHours / workingHoursPerDay
 
   // ========== 7. RESOURCE PLANNING ==========
@@ -322,6 +323,7 @@ export function calculate(inputs) {
     // Section 5: Additional
     additional: {
       planning: { hours: planningHours, md: planningHours / workingHoursPerDay },
+      testManagement: { hours: testManagementHours, md: testManagementHours / workingHoursPerDay },
       testClosure: { hours: testClosureHours, md: testClosureHours / workingHoursPerDay },
       totalHours: totalAdditionalHours,
       totalMD: totalAdditionalMD,
@@ -338,6 +340,7 @@ export function calculate(inputs) {
       regression: { hours: regressionHours, md: regressionHours / workingHoursPerDay },
       faultVerification: { hours: fvHours, md: fvMD },
       planning: { hours: planningHours, md: planningHours / workingHoursPerDay },
+      testManagement: { hours: testManagementHours, md: testManagementHours / workingHoursPerDay },
       testClosure: { hours: testClosureHours, md: testClosureHours / workingHoursPerDay },
       totalHours,
       totalMD,
